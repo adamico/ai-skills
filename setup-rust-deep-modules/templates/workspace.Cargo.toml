@@ -1,0 +1,93 @@
+# Merge into the workspace root Cargo.toml. Keep any members, dependencies or
+# profiles that are already there.
+
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+
+[workspace.package]
+edition = "2024"
+
+# --- Layering between crates -------------------------------------------------
+# Each crate names its layer in its own Cargo.toml:
+#
+#   [package.metadata.layer]
+#   name = "lib"
+#
+# Each layer below lists the layers its crates may depend on (`depends-on`,
+# including its own name if crates in the same layer may depend on each other),
+# the external crates they may use (`external`, "*" for any), and optionally
+# types Clippy rejects in them (`disallowed-types`, same format as Clippy's
+# `disallowed-types`). Clippy reads `disallowed-types` only from `clippy.toml`,
+# so `cargo xtask clippy-config` writes a `clippy.toml` into each crate whose
+# layer lists any: the root `clippy.toml` plus the layer's list.
+# `cargo xtask check-layers` fails on any crate edge or external crate this
+# table does not allow. Normal and build dependencies are checked;
+# dev-dependencies (used only by tests/) are not.
+#
+# This stub is a placeholder: replace it with this repo's layers. For example:
+#
+#   [workspace.metadata.layers.machinery]
+#   depends-on = []
+#   external = ["serde"]
+#
+#   [workspace.metadata.layers.context]
+#   depends-on = ["machinery"]
+#   external = ["serde"]
+#   disallowed-types = ["serde_json::Value"]
+#
+#   [workspace.metadata.layers.app]
+#   depends-on = ["context", "machinery"]
+#   external = ["*"]
+
+[workspace.metadata.layers.tooling]
+depends-on = []
+external = ["*"]
+
+[workspace.metadata.layers.lib]
+depends-on = []
+external = []
+disallowed-types = []
+
+# --- Naming -------------------------------------------------------------------
+# `cargo xtask check-names` splits every identifier this workspace declares
+# into words (snake_case and CamelCase) and fails on any word in this list.
+# These entries are an example: replace them with this repo's list.
+
+[workspace.metadata.naming]
+denied-abbreviations = ["cfg", "ctx", "mgr", "tmp"]
+
+# --- Lints --------------------------------------------------------------------
+# Every member opts in with `[lints] workspace = true`.
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+# `pub` means public: every `pub` item is reachable from outside the crate,
+# so INTERFACE.md (which lists `pub` items) is the real public API. Every
+# public item has rustdoc; `cargo xtask check-docs` keeps rustdoc off the rest.
+unreachable_pub = "deny"
+missing_docs = "deny"
+non_snake_case = "forbid"
+non_camel_case_types = "forbid"
+non_upper_case_globals = "forbid"
+
+[workspace.lints.clippy]
+# Clippy's default groups (correctness, suspicious, style, complexity, perf).
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Named pedantic exceptions. Keep this list short and say why for each.
+module_name_repetitions = "allow" # `config::ConfigError` reads fine
+must_use_candidate = "allow"      # too noisy on small getters
+# Exceptions are `#[expect(lint, reason = "...")]`, never a bare `#[allow]`.
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+# Single-letter names (Clippy's default allow-list: i, j, x, y, z, w, n).
+min_ident_chars = "deny"
+# No panics outside tests. clippy.toml allows them in tests where it can.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
