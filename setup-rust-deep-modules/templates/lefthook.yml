@@ -1,0 +1,13 @@
+# Merge under the existing `pre-commit:` hook's `commands:`. Fast checks only;
+# the module, layer and interface checks run in CI through `cargo xtask check`.
+pre-commit:
+  commands:
+    rust-fmt:
+      glob: "*.rs"
+      run: cargo fmt --all --check
+    rust-clippy:
+      glob: "*.rs"
+      run: cargo clippy --workspace --all-targets -- -D warnings
+    rust-unit-tests:
+      glob: "*.rs"
+      run: cargo xtask check-unit-tests
